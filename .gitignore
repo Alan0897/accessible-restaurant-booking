@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 本機資料庫與暫存檔（首次啟動 app.py 會自動建立並寫入 Demo 資料）
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# 環境變數與編輯器設定
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

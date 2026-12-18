@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1B4D3A" />
+  <title>訂單管理儀表板｜森食光・無障礙餐廳後台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="staff-body">
+  <a class="skip-link" href="#staffMain">跳至主要內容</a>
+
+  <header class="staff-topbar">
+    <div class="staff-topbar-inner">
+      <div class="staff-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>森食光・無障礙訂位管理後台</h1>
+          <p>登入店員：<strong>{{ staff_user }}</strong></p>
+        </div>
+      </div>
+
+      <div class="staff-top-actions">
+        <a href="{{ url_for('customer_home') }}" class="btn btn-secondary btn-sm">前往顧客畫面 ↗</a>
+        <button type="button" class="btn btn-outline-amber-light btn-sm" id="settingsBtn">餐廳資訊設定</button>
+        <button type="button" class="btn btn-outline-amber-light btn-sm" id="resetDemoBtn">重置 Demo 資料</button>
+        <a href="{{ url_for('staff_logout') }}" class="btn btn-ghost-light btn-sm">登出</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="staff-container" id="staffMain">
+    <!-- 統計卡片 -->
+    <section class="stats-grid" aria-label="訂位統計概覽">
+      <div class="stat-card stat-pending">
+        <div class="stat-label">待確認訂位</div>
+        <div class="stat-value" id="statPending">0</div>
+        <div class="stat-desc">需核對座位與無障礙動線</div>
+      </div>
+      <div class="stat-card stat-suggested">
+        <div class="stat-label">等待顧客回覆</div>
+        <div class="stat-value" id="statSuggested">0</div>
+        <div class="stat-desc">已提出替代時段，待顧客接受／婉拒</div>
+      </div>
+      <div class="stat-card stat-wheelchair">
+        <div class="stat-label">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="10" cy="17" r="4"/><path d="M10 13V7a2 2 0 1 1 4 0v4h4l2 5"/><circle cx="13" cy="4" r="1.5"/>
+          </svg>
+          含輪椅需求（進行中）
+        </div>
+        <div class="stat-value" id="statWheelchair">0</div>
+        <div class="stat-desc">待確認／等待回覆／已確認合計</div>
+      </div>
+      <div class="stat-card stat-confirmed">
+        <div class="stat-label">已確認訂位</div>
+        <div class="stat-value" id="statConfirmed">0</div>
+        <div class="stat-desc">座位已確認，動線指引已提供</div>
+      </div>
+    </section>
+
+    <!-- 篩選列 -->
+    <section class="filter-bar card" aria-label="訂位篩選與重新整理">
+      <div class="filter-tabs" id="statusFilterTabs" role="group" aria-label="依狀態篩選">
+        <button type="button" class="filter-tab active" data-status="all" aria-pressed="true">全部 <span class="tab-count" data-count="total">0</span></button>
+        <button type="button" class="filter-tab" data-status="PENDING" aria-pressed="false">待確認 <span class="tab-count" data-count="pending">0</span></button>
+        <button type="button" class="filter-tab" data-status="ALTERNATIVE_OFFERED" aria-pressed="false">等待顧客回覆 <span class="tab-count" data-count="alternative_offered">0</span></button>
+        <button type="button" class="filter-tab" data-status="CONFIRMED" aria-pressed="false">已確認 <span class="tab-count" data-count="confirmed">0</span></button>
+        <button type="button" class="filter-tab" data-status="CANCELLED" aria-pressed="false">已取消 <span class="tab-count" data-count="cancelled">0</span></button>
+        <button type="button" class="filter-tab" data-status="UNAVAILABLE" aria-pressed="false">無法安排 <span class="tab-count" data-count="unavailable">0</span></button>
+      </div>
+
+      <div class="filter-right">
+        <label class="date-filter" for="dateFilter">
+          <span>用餐日期</span>
+          <input type="date" id="dateFilter" />
+        </label>
+        <button type="button" class="btn btn-secondary btn-sm" id="clearDateBtn" hidden>清除日期</button>
+        <label class="wc-filter-toggle">
+          <input type="checkbox" id="wheelchairOnlyToggle" />
+          <span>♿ 只看輪椅需求</span>
+        </label>
+        <button type="button" class="btn btn-secondary btn-sm" id="refreshListBtn">重新整理</button>
+      </div>
+
+      <div class="auto-refresh-bar">
+        <span><span class="pulse-dot" aria-hidden="true"></span>每 10 秒自動更新，顧客回覆後即時同步</span>
+        <span id="syncStatus" role="status" aria-live="polite">尚未更新</span>
+      </div>
+    </section>
+
+    <!-- 訂單列表 -->
+    <section id="reservationList" class="reservation-list" aria-label="訂位清單" aria-busy="true"></section>
+  </main>
+
+  <!-- ==================== Modal 1: 確認原時段 ==================== -->
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">確認原時段並分配座位</h2>
+        <button type="button" class="modal-close" data-close-modal="confirmModal" aria-label="關閉對話框">×</button>
+      </div>
+      <form id="confirmModalForm" class="modal-body" novalidate>
+        <p class="modal-summary" id="confirmModalSummary"></p>
+        <div class="modal-error" id="confirmModalError" role="alert" hidden></div>
+
+        <div class="form-group">
+          <label for="confirmSeatSelect">分配座位區域 <span class="req" aria-hidden="true">*</span></label>
+          <select id="confirmSeatSelect" required>
+            {% for seat in seats %}
+            <option value="{{ seat.label }}">{{ seat.label }}{% if seat.wheelchair_friendly %} ★ 輪椅友善{% endif %}</option>
+            {% endfor %}
+          </select>
+          <p class="field-hint-inline" id="confirmSeatHint">輪椅需求訂位僅能安排一樓輪椅友善座位（A1–A3）。</p>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmStaffNote">給顧客的確認備註（選填，未填將自動帶入）</label>
+          <textarea id="confirmStaffNote" rows="3" maxlength="300" placeholder="系統將依座位與餐廳設定自動帶入友善入店提醒..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="confirmModal">取消</button>
+          <button type="submit" class="btn btn-primary" id="confirmSubmitBtn">確認座位並通知顧客</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 2: 提供／更新替代時段 ==================== -->
+  <div class="modal-backdrop" id="suggestModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="suggestModalTitle">
+      <div class="modal-header">
+        <h2 id="suggestModalTitle">提出替代用餐時段</h2>
+        <button type="button" class="modal-close" data-close-modal="suggestModal" aria-label="關閉對話框">×</button>
+      </div>
+      <form id="suggestModalForm" class="modal-body" novalidate>
+        <p class="modal-summary" id="suggestModalSummary"></p>
+        <div class="modal-error" id="suggestModalError" role="alert" hidden></div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="suggestDateInput">替代日期 <span class="req" aria-hidden="true">*</span></label>
+            <input type="date" id="suggestDateInput" required />
+          </div>
+          <div class="form-group">
+            <label for="suggestTimeSelect">替代時段 <span class="req" aria-hidden="true">*</span></label>
+            <select id="suggestTimeSelect" required>
+              {% for slot in time_slots %}
+              <option value="{{ slot }}">{{ slot }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="field-label-text" id="quickShiftLabel">快捷調整（以原期望時段為準）</span>
+          <div class="quick-shift-row" role="group" aria-labelledby="quickShiftLabel">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnShiftEarlier">← 提早 30 分鐘</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnShiftLater">延後 30 分鐘 →</button>
+          </div>
+          <p class="field-hint-inline" id="shiftHint"></p>
+        </div>
+
+        <div class="form-group">
+          <label for="suggestSeatSelect">可為顧客預留的座位</label>
+          <select id="suggestSeatSelect">
+            {% for seat in seats %}
+            <option value="{{ seat.label }}">{{ seat.label }}{% if seat.wheelchair_friendly %} ★ 輪椅友善{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="suggestStaffNote">替代時段說明（顯示給顧客看，未填將自動產生）</label>
+          <textarea id="suggestStaffNote" rows="3" maxlength="300" placeholder="例：原時段一樓輪椅友善桌已滿，建議提早半小時至 18:00，為您保留 A1 一樓輪椅友善四人桌。"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="suggestModal">取消</button>
+          <button type="submit" class="btn btn-amber" id="suggestSubmitBtn">送出替代時段給顧客確認</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 3: 無法安排 ==================== -->
+  <div class="modal-backdrop" id="unavailableModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="unavailableModalTitle">
+      <div class="modal-header">
+        <h2 id="unavailableModalTitle">無法安排此筆訂位</h2>
+        <button type="button" class="modal-close" data-close-modal="unavailableModal" aria-label="關閉對話框">×</button>
+      </div>
+      <form id="unavailableModalForm" class="modal-body" novalidate>
+        <p class="modal-summary" id="unavailableModalSummary"></p>
+        <div class="modal-error" id="unavailableModalError" role="alert" hidden></div>
+
+        <div class="form-group">
+          <label for="unavailableStaffNote">婉拒原因說明（顯示給顧客看） <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="unavailableStaffNote" rows="3" maxlength="300" required>非常抱歉，該時段一樓輪椅友善座位與全區桌位皆已額滿，建議您改選其他日期或時段預約，我們將優先為您安排。</textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="unavailableModal">返回</button>
+          <button type="submit" class="btn btn-danger" id="unavailableSubmitBtn">確認標記為無法安排</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 4: 店員取消訂位 ==================== -->
+  <div class="modal-backdrop" id="cancelModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+      <div class="modal-header">
+        <h2 id="cancelModalTitle">取消此筆訂位</h2>
+        <button type="button" class="modal-close" data-close-modal="cancelModal" aria-label="關閉對話框">×</button>
+      </div>
+      <form id="cancelModalForm" class="modal-body" novalidate>
+        <p class="modal-summary" id="cancelModalSummary"></p>
+        <div class="modal-error" id="cancelModalError" role="alert" hidden></div>
+
+        <div class="form-group">
+          <label for="cancelStaffNote">取消原因說明（顯示給顧客看） <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="cancelStaffNote" rows="3" maxlength="300" required>因店內臨時狀況，很抱歉需取消您的訂位，建議您改選其他日期或時段，我們將優先為您安排。</textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="cancelModal">返回</button>
+          <button type="submit" class="btn btn-danger" id="cancelSubmitBtn">確認取消訂位</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 5: 通知紀錄（模擬發送） ==================== -->
+  <div class="modal-backdrop" id="notificationsModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="notificationsModalTitle">
+      <div class="modal-header">
+        <h2 id="notificationsModalTitle">通知紀錄（模擬發送）</h2>
+        <button type="button" class="modal-close" data-close-modal="notificationsModal" aria-label="關閉對話框">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-summary" id="notificationsModalSummary"></p>
+        <p class="field-hint-inline">本機試行階段不實際發送簡訊／Email／LINE，僅記錄模擬通知內容；正式上線可接上對應通道模組。</p>
+        <div id="notificationsModalBody" class="notification-list"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="notificationsModal">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Modal 6: 餐廳無障礙資訊設定 ==================== -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal-dialog modal-dialog-lg" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">餐廳無障礙資訊設定</h2>
+        <button type="button" class="modal-close" data-close-modal="settingsModal" aria-label="關閉對話框">×</button>
+      </div>
+      <form id="settingsForm" class="modal-body" novalidate>
+        <p class="field-hint-inline">前台「無障礙設施預覽卡」、訂位確認後的「動線指引」與店員預設回覆文字將同步套用此處設定。</p>
+        <div class="modal-error" id="settingsError" role="alert" hidden></div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="setRestaurantName">餐廳名稱 <span class="req" aria-hidden="true">*</span></label>
+            <input type="text" id="setRestaurantName" name="restaurant_name" maxlength="60" required />
+          </div>
+          <div class="form-group">
+            <label for="setPhone">聯絡電話 <span class="req" aria-hidden="true">*</span></label>
+            <input type="text" id="setPhone" name="phone" maxlength="30" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="setAddress">地址 <span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="setAddress" name="address" maxlength="120" required />
+        </div>
+        <div class="form-group">
+          <label for="setRampTitle">入口動線標題 <span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="setRampTitle" name="ramp_title" maxlength="80" required />
+        </div>
+        <div class="form-group">
+          <label for="setRampDetail">入口動線說明 <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="setRampDetail" name="ramp_detail" rows="2" maxlength="400" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="setTableTitle">座位／桌下空間標題 <span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="setTableTitle" name="table_title" maxlength="80" required />
+        </div>
+        <div class="form-group">
+          <label for="setTableDetail">座位／桌下空間說明 <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="setTableDetail" name="table_detail" rows="2" maxlength="400" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="setRestroomTitle">無障礙廁所標題 <span class="req" aria-hidden="true">*</span></label>
+          <input type="text" id="setRestroomTitle" name="restroom_title" maxlength="80" required />
+        </div>
+        <div class="form-group">
+          <label for="setRestroomDetail">無障礙廁所說明 <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="setRestroomDetail" name="restroom_detail" rows="2" maxlength="400" required></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="settingsModal">取消</button>
+          <button type="submit" class="btn btn-primary" id="settingsSubmitBtn">儲存設定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="{{ url_for('static', filename='js/staff.js') }}"></script>
+</body>
+</html>

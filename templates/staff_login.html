@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>店員後台登入｜森食光・無障礙餐廳訂位系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="staff-login-body">
+  <main class="login-shell">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-logo brand-logo-lg" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <h1>森食光・店員管理後台</h1>
+        <p>審核無障礙訂位需求、分配友善桌位與協調替代時段</p>
+      </div>
+
+      {% if error %}
+      <div class="alert-error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('staff_login') }}" class="login-form">
+        <div class="form-group">
+          <label for="username">店員帳號</label>
+          <input type="text" id="username" name="username" placeholder="請輸入店員帳號" required autocomplete="username" />
+        </div>
+
+        <div class="form-group">
+          <label for="password">登入密碼</label>
+          <input type="password" id="password" name="password" placeholder="請輸入密碼" required autocomplete="current-password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">登入後台儀表板</button>
+      </form>
+
+      <!-- Demo 貼心帳號提示 -->
+      <div class="demo-cred-box">
+        <div class="demo-cred-header">
+          <span>期末報告 Demo 測試帳號</span>
+          <button type="button" class="btn-fill-demo" id="fillDemoBtn">一鍵填入</button>
+        </div>
+        <div class="demo-cred-body">
+          <span>帳號：<code>staff</code></span>
+          <span>密碼：<code>1234</code></span>
+        </div>
+      </div>
+
+      <div class="login-footer">
+        <a href="{{ url_for('customer_home') }}" class="back-link">← 返回顧客手機訂位畫面</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.getElementById("fillDemoBtn").addEventListener("click", () => {
+      document.getElementById("username").value = "staff";
+      document.getElementById("password").value = "1234";
+    });
+  </script>
+</body>
+</html>

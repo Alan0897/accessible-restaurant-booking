@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1B4D3A" />
+  <title>{{ settings.restaurant_name }}｜無障礙友善線上訂位</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="customer-body" data-initial-token="{{ initial_token }}">
+  <a class="skip-link" href="#mainContent">跳至主要內容</a>
+
+  <!-- 桌機瀏覽器提示外框（行動裝置自動隱藏） -->
+  <div class="desktop-backdrop-label" aria-hidden="true">
+    <span class="backdrop-pill">手機優先體驗・桌機置中預覽</span>
+  </div>
+
+  <div class="phone-shell">
+    <!-- 模擬手機狀態列（裝飾用，報讀器略過） -->
+    <div class="phone-status-bar" aria-hidden="true">
+      <span class="status-time" id="phoneClock">12:30</span>
+      <div class="phone-notch"></div>
+      <div class="status-icons">
+        <span>5G</span>
+        <span class="battery-icon"><span></span></span>
+      </div>
+    </div>
+
+    <!-- App 頂部導覽列 -->
+    <header class="app-header">
+      <div class="brand-wrap">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">森食光餐廳</h1>
+          <p class="brand-subtitle">無障礙友善訂位服務</p>
+        </div>
+      </div>
+      <a href="{{ url_for('staff_login') }}" class="staff-entry-link" title="店員後台登入">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 4v4"/>
+        </svg>
+        店員登入
+      </a>
+    </header>
+
+    <!-- 主要分頁切換列 -->
+    <nav class="app-tabs" aria-label="顧客功能切換">
+      <button type="button" class="app-tab active" id="tabBtnBook" role="tab" aria-selected="true" aria-controls="viewBook">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        我要訂位
+      </button>
+      <button type="button" class="app-tab" id="tabBtnTrack" role="tab" aria-selected="false" aria-controls="viewTrack" tabindex="-1">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        查詢／訂位進度
+      </button>
+    </nav>
+
+    <!-- App 捲動內容區 -->
+    <main class="app-content" id="mainContent">
+      <!-- ==================== 畫面 1：結構化無障礙訂位表單 ==================== -->
+      <section id="viewBook" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnBook" tabindex="-1">
+        <div class="hero-card">
+          <div class="hero-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="12" cy="4" r="2"/>
+              <path d="M10 8h4l1 5h4v2h-5l-1-3-2 4h3v4h-2v-3H8l2-5V8z"/>
+              <circle cx="9" cy="18" r="4"/>
+            </svg>
+            一樓無階梯動線・輪椅友善桌
+          </div>
+          <h2 class="hero-heading">出門前，先確認剛剛好的座位與動線</h2>
+          <p class="hero-desc">
+            勾選同行者的輪椅需求，由專人優先為您確認一樓平緩動線座位。送出後可透過專屬連結，隨時查看店家回覆與完整入店指引。
+          </p>
+        </div>
+
+        <form id="bookingForm" class="card form-card" novalidate aria-describedby="formHelp">
+          <p id="formHelp" class="sr-only">標示星號的欄位為必填。送出後會進入訂位進度頁面。</p>
+          <div id="formErrorSummary" class="form-error-summary" role="alert" hidden></div>
+
+          <div class="form-section-title">基本訂位資訊</div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="customerName">訂位人姓名 <span class="req" aria-hidden="true">*</span></label>
+              <input type="text" id="customerName" name="customer_name" placeholder="例：陳雅婷" required
+                     autocomplete="name" maxlength="40" aria-required="true" aria-describedby="errCustomerName" />
+              <p class="field-error" id="errCustomerName" hidden></p>
+            </div>
+            <div class="form-group">
+              <label for="customerPhone">聯絡手機 <span class="req" aria-hidden="true">*</span></label>
+              <input type="tel" id="customerPhone" name="phone" placeholder="例：0912-345-678" required
+                     autocomplete="tel" inputmode="tel" maxlength="20" aria-required="true"
+                     aria-describedby="errCustomerPhone phoneHint" />
+              <p class="field-hint-inline" id="phoneHint">供店家聯繫與查詢訂位使用</p>
+              <p class="field-error" id="errCustomerPhone" hidden></p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="diningDate">用餐日期 <span class="req" aria-hidden="true">*</span></label>
+            <input type="date" id="diningDate" name="dining_date" required aria-required="true" aria-describedby="errDiningDate" />
+            <p class="field-error" id="errDiningDate" hidden></p>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="partySize">用餐人數 <span class="req" aria-hidden="true">*</span></label>
+              <select id="partySize" name="party_size" required aria-required="true" aria-describedby="errPartySize">
+                {% for n in range(1, 21) %}
+                <option value="{{ n }}" {% if n == 4 %}selected{% endif %}>{{ n }} 位</option>
+                {% endfor %}
+              </select>
+              <p class="field-error" id="errPartySize" hidden></p>
+            </div>
+            <div class="form-group">
+              <label for="accessibilityNotes">其他備註（選填）</label>
+              <input type="text" id="accessibilityNotes" name="accessibility_notes" placeholder="例：需靠牆座位、慶生"
+                     maxlength="300" aria-describedby="errAccessibilityNotes" />
+              <p class="field-error" id="errAccessibilityNotes" hidden></p>
+            </div>
+          </div>
+
+          <fieldset class="form-group fieldset-reset">
+            <legend>期望用餐時段 <span class="req" aria-hidden="true">*</span></legend>
+            <div class="pill-grid pill-grid-time" id="timeSlotGroup">
+              {% for slot in time_slots %}
+              <label class="pill-option">
+                <input type="radio" name="time_slot" value="{{ slot }}" class="sr-only" {% if slot == '18:30' %}checked{% endif %} required />
+                <span class="pill-btn">{{ slot }}</span>
+              </label>
+              {% endfor %}
+            </div>
+            <p class="field-error" id="errTimeSlot" hidden></p>
+          </fieldset>
+
+          <div class="divider" role="separator"></div>
+          <div class="form-section-title">無障礙與貼心需求（結構化勾選）</div>
+
+          <!-- 輪椅需求開關卡片 -->
+          <div class="wheelchair-toggle-card" id="wheelchairCard">
+            <label class="toggle-header" for="hasWheelchair">
+              <span class="toggle-title-wrap">
+                <span class="wc-icon-badge" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="10" cy="17" r="4"/>
+                    <path d="M10 13V7a2 2 0 1 1 4 0v4h4l2 5"/>
+                    <circle cx="13" cy="4" r="1.5"/>
+                  </svg>
+                </span>
+                <span class="toggle-text">
+                  <span class="toggle-main-text">同行有人使用輪椅</span>
+                  <span class="toggle-sub-text" id="wcHint">勾選後將優先安排一樓無台階、桌下淨高充足的友善桌位</span>
+                </span>
+              </span>
+              <input type="checkbox" id="hasWheelchair" name="has_wheelchair" class="switch-input" role="switch"
+                     aria-controls="wheelchairDetails" aria-describedby="wcHint" />
+              <span class="switch-slider" aria-hidden="true"></span>
+            </label>
+
+            <div class="wheelchair-details" id="wheelchairDetails" hidden>
+              <div class="stepper-row">
+                <span class="stepper-label" id="wcCountLabel">輪椅數量（台）</span>
+                <div class="stepper-control" role="group" aria-labelledby="wcCountLabel">
+                  <button type="button" class="stepper-btn" id="wcDecBtn" aria-label="減少輪椅數量">−</button>
+                  <output class="stepper-value" id="wcCountDisplay" aria-live="polite">1 台</output>
+                  <button type="button" class="stepper-btn" id="wcIncBtn" aria-label="增加輪椅數量">＋</button>
+                </div>
+              </div>
+              <p class="field-error" id="errWheelchairCount" hidden></p>
+              <label class="check-line" for="needSeatRemoval">
+                <input type="checkbox" id="needSeatRemoval" name="need_seat_removal" value="1" />
+                <span>需要移開一張座椅，預留輪椅停靠與迴轉空間</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 其他結構化勾選 -->
+          <fieldset class="checkbox-chips-wrap fieldset-reset">
+            <legend class="field-hint">其他同行便利需求（可複選）</legend>
+            <div class="check-chip-list">
+              <label class="check-chip">
+                <input type="checkbox" name="accessibility_tags" value="需要入口斜坡引導" />
+                <span>需要入口斜坡引導</span>
+              </label>
+              <label class="check-chip">
+                <input type="checkbox" name="accessibility_tags" value="需要桌下淨高空間" />
+                <span>需要桌下淨高空間</span>
+              </label>
+              <label class="check-chip">
+                <input type="checkbox" name="accessibility_tags" value="需要鄰近無障礙廁所" />
+                <span>需要鄰近無障礙廁所</span>
+              </label>
+              <label class="check-chip">
+                <input type="checkbox" name="accessibility_tags" value="攜帶嬰兒車或助行器" />
+                <span>攜帶嬰兒車／助行器</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="submitBookingBtn">
+            <span id="submitBtnLabel">送出無障礙訂位申請</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+          <p class="form-footnote">送出後即可取得專屬查詢連結，無須下載 App。</p>
+        </form>
+
+        <!-- 事前無障礙設施預覽卡（由後端設定即時渲染） -->
+        <section class="facility-preview" aria-labelledby="facilityPreviewTitle">
+          <div class="section-header-row">
+            <h3 id="facilityPreviewTitle" class="section-title">本館無障礙設施預覽</h3>
+            <span class="section-tag">出門前安心確認</span>
+          </div>
+          <div class="facility-list" id="facilityList">
+            <article class="facility-item" data-facility="ramp">
+              <div class="facility-icon facility-icon-green" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 20h18"/><path d="M4 17L20 9"/><path d="M16 7l4 2-1 4"/>
+                </svg>
+              </div>
+              <div>
+                <h4 class="facility-title">{{ settings.ramp_title }}</h4>
+                <p class="facility-detail">{{ settings.ramp_detail }}</p>
+              </div>
+            </article>
+            <article class="facility-item" data-facility="table">
+              <div class="facility-icon facility-icon-amber" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 9h16"/><path d="M6 9v10"/><path d="M18 9v10"/><path d="M9 14h6"/>
+                </svg>
+              </div>
+              <div>
+                <h4 class="facility-title">{{ settings.table_title }}</h4>
+                <p class="facility-detail">{{ settings.table_detail }}</p>
+              </div>
+            </article>
+            <article class="facility-item" data-facility="restroom">
+              <div class="facility-icon facility-icon-blue" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="2"/>
+                  <path d="M9 17v-3a3 3 0 0 1 6 0v3"/>
+                </svg>
+              </div>
+              <div>
+                <h4 class="facility-title">{{ settings.restroom_title }}</h4>
+                <p class="facility-detail">{{ settings.restroom_detail }}</p>
+              </div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <!-- ==================== 畫面 2～4：查詢與動態狀態追蹤 ==================== -->
+      <section id="viewTrack" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnTrack" tabindex="-1" hidden>
+        <div class="card lookup-card">
+          <label for="lookupInput" class="lookup-label">查詢訂位狀態與入店動線</label>
+          <form id="lookupForm" class="lookup-row" novalidate>
+            <input type="text" id="lookupInput" placeholder="輸入訂位編號或手機號碼" autocomplete="off"
+                   aria-describedby="lookupHint lookupError" maxlength="60" />
+            <button type="submit" class="btn btn-primary btn-lookup" id="lookupSubmitBtn">查詢</button>
+          </form>
+          <p id="lookupHint" class="field-hint-inline">例：RES-1001 或 0912-345-678</p>
+          <p id="lookupError" class="field-error" role="alert" hidden></p>
+          <div class="demo-quick-links">
+            <span>Demo 快速查看：</span>
+            <button type="button" class="quick-chip" data-code="RES-1001">待確認</button>
+            <button type="button" class="quick-chip" data-code="RES-1002">替代時段</button>
+            <button type="button" class="quick-chip" data-code="RES-1003">已確認</button>
+            <button type="button" class="quick-chip" data-code="RES-1005">無法安排</button>
+            <button type="button" class="quick-chip" data-code="RES-1006">已取消</button>
+          </div>
+        </div>
+
+        <div id="multiMatchBox" class="card multi-match-card" hidden></div>
+
+        <div id="trackEmptyState" class="card empty-track-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+          </div>
+          <h3>輸入編號或手機，即時追蹤進度</h3>
+          <p>送出訂位後會自動開啟專屬狀態頁；您也可以儲存該頁連結，關閉網頁後隨時回來查看最新進度。</p>
+        </div>
+
+        <div id="statusResultContainer" hidden></div>
+        <p id="statusAnnouncer" class="sr-only" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+  </div>
+
+  <!-- 二次確認對話框（取消訂位等防誤觸操作） -->
+  <div class="modal-backdrop" id="confirmDialog" hidden>
+    <div class="modal-dialog modal-dialog-sm" role="alertdialog" aria-modal="true"
+         aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage">
+      <div class="modal-header">
+        <h2 id="confirmDialogTitle">請確認操作</h2>
+        <button type="button" class="modal-close" id="confirmDialogClose" aria-label="關閉對話框">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmDialogMessage" class="confirm-message"></p>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-secondary btn-block" id="confirmDialogCancel">先不要</button>
+          <button type="button" class="btn btn-danger btn-block" id="confirmDialogOk">確定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="{{ url_for('static', filename='js/customer.js') }}"></script>
+</body>
+</html>
